@@ -2,6 +2,8 @@
 
 import re
 
+import pytest
+
 from playwright.sync_api import expect
 
 from crossword.tests.frontend.helpers import (
@@ -119,6 +121,21 @@ def test_pick_suggestion_and_clue_in_word_editor(app_page, api):
     row = page.locator(".clue-row").first
     expect(row.locator(".clue-answer")).to_have_text(word)
     expect(row.locator(".clue-text")).to_have_text("Counting frame")
+
+
+@pytest.mark.parametrize("constrained", [False, True])
+def test_suggestions_preserve_regex_word_boundary(app_page, api, constrained):
+    page = app_page
+    open_five(page, api)
+
+    click_cell(page, 0, 0)
+    page.locator("#we-constrained").set_checked(constrained)
+    # The dictionary contains ABACK. Uppercasing \b to \B negates the
+    # word boundary and returns no matches instead.
+    page.locator("#we-text").fill(r"^\babac.$")
+    page.locator('[data-action="word-suggest"]').click()
+
+    expect(page.locator('#we-suggestion-list li[data-word="ABACK"]')).to_be_visible()
 
 
 def test_suggestions_show_each_words_list_score(app_page, api):

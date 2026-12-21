@@ -301,6 +301,12 @@ export async function doWordSuggestFetch() {
     }
 }
 
+function _weSuggestionPattern(rawText) {
+    // The server handles case-insensitive matching. Uppercasing the pattern
+    // here changes case-sensitive regex syntax, such as \b becoming \B.
+    return rawText.replace(/ /g, '.');
+}
+
 function _weIsConstrained() {
     return document.getElementById('we-constrained')?.checked ?? true;
 }
@@ -308,7 +314,7 @@ function _weIsConstrained() {
 async function _fetchPatternSuggestions() {
     { const m = document.getElementById('we-match'); if (m) m.style.display = 'none'; }
     const rawText = _weSyncAnswerFromInput();
-    const pattern = rawText.replace(/ /g, '.').toUpperCase();
+    const pattern = _weSuggestionPattern(rawText);
     if (!pattern) return;
     try {
         const sw = getSelectedWord();
@@ -347,7 +353,7 @@ async function _fetchConstrainedSuggestions() {
     { const m = document.getElementById('we-match'); if (m) m.style.display = 'none'; }
     try {
         const rawText = _weSyncAnswerFromInput();
-        const pattern = rawText.replace(/ /g, '.').toUpperCase();
+        const pattern = _weSuggestionPattern(rawText);
         const data = await apiFetch('GET',
             `/api/puzzles/${encodeURIComponent(wn)}/words/${sw.seq}/${sw.direction}/suggestions?pattern=${encodeURIComponent(pattern)}`);
         if (!_isWordEditorOpen()) return;
